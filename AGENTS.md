@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## NXA architecture
+- All app data goes through `src/lib/nxa-store.tsx` actions; UI never touches storage directly. Why: the local demo layer is swapped for the user's own Supabase without UI changes.
+- Never enable Lovable Cloud or create a Supabase project; the user integrates their existing Supabase. Schema lives in `docs/supabase-schema.sql`, additive `nxa_*` objects only, never run by the agent.
+- Pure rules (receipts, invites, unread) live in `src/lib/nxa-logic.ts` with tests in `src/test/`. Why: testable without UI.
+- Tabs are the `tab` search param on `/`. Why: shareable, back-button friendly.
