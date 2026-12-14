@@ -34,3 +34,5 @@ use the editor.
 - Never enable Lovable Cloud or create a Supabase project; the user integrates their existing Supabase. Schema lives in `docs/supabase-schema.sql`, additive `nxa_*` objects only, never run by the agent.
 - Pure rules (receipts, invites, unread) live in `src/lib/nxa-logic.ts` with tests in `src/test/`. Why: testable without UI.
 - Tabs are the `tab` search param on `/`. Why: shareable, back-button friendly.
+- Initialize the existing-project client through `src/lib/nxa-supabase.ts` in browser store initialization only, after schema verification; reject non-anon configuration. Why: avoid privileged browser credentials and accidental activation.
+- Treat `docs/supabase-schema.sql` as a reference, not a repeatable migration; inventory existing objects first using the read-only preflight. Why: function replacement and policy/publication changes can affect existing resources.
