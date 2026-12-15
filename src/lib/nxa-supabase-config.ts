@@ -1,30 +1,62 @@
-export type NxaSupabaseConfig = { url: string; anonKey: string };
+export type NxaSupabaseConfig = {
+  url: string;
+  anonKey: string;
+};
 
-// Configuration hygiene only. Supabase verifies signatures and enforces RLS;
-// decoded key claims must never be used to authorize an app user.
-export function validateNxaSupabaseConfig(urlInput: string, keyInput: string): NxaSupabaseConfig {
+export function validateNxaSupabaseConfig(
+  urlInput: string,
+  keyInput: string
+): NxaSupabaseConfig {
   let url: URL;
+
   try {
     url = new URL(urlInput.trim());
   } catch {
-    throw new Error("Enter your existing Supabase HTTPS project URL.");
+    throw new Error("Enter a valid Supabase project URL.");
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || url.pathname !== "/") {
-    throw new Error("Use only your Supabase HTTPS project origin, without credentials or a path.");
+
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== "/"
+  ) {
+    throw new Error("Use only your Supabase HTTPS project URL.");
   }
 
   const anonKey = keyInput.trim();
-  const parts = anonKey.split(".");
-  let payload: unknown;
-  try {
-    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) throw new Error();
-    const encoded = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    payload = JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=")));
-  } catch {
-    throw new Error("Use the public anon JWT key, never a secret or service-role key.");
+
+  if (
+    !anonKey.startsWith("sb_publishable_") &&
+    !(
+      anonKey.split(".").length === 3 &&
+      (() => {
+        try {
+          const payload = JSON.parse(
+            atob(
+              anonKey.split(".")[1]
+                .replace(/-/g, "+")
+                .replace(/_/g, "/")
+                .padEnd(
+                  Math.ceil(anonKey.split(".")[1].length / 4) * 4,
+                  "="
+                )
+            )
+          );
+          return payload.role === "anon";
+        } catch {
+          return false;
+        }
+      })()
+    )
+  ) {
+    throw new Error("Use a public Supabase anon or publishable key.");
   }
-  if (!payload || typeof payload !== "object" || !("role" in payload) || payload.role !== "anon") {
-    throw new Error("Only a public anon key is allowed. Secret and service-role keys are rejected.");
-  }
-  return { url: url.origin, anonKey };
+
+  return {
+    url: url.origin,
+    anonKey,
+  };
 }
